@@ -387,10 +387,10 @@ function coachHTML(game, h, lang) {
   if (h.phase !== "talk") return "";
   if (h.type === "aunty" && !game.seenHaggleCoach && game.dayNumber === 1) {
     const key = h.praises > 0 ? "coach.counter" : "coach.praise";
-    return `<div class="coach">👆 ${duo(key, lang)} <button type="button" class="linkish" data-act="coach-aunty">${tx("ui.skip", lang)}</button></div>`;
+    return `<div class="coach"><span class="tip-copy">${duo(key, lang)}</span><button type="button" class="linkish" data-act="coach-aunty">${tx("ui.skip", lang)}</button></div>`;
   }
   if (h.type === "tourist" && !game.seenTouristCoach && game.dayNumber === 1) {
-    return `<div class="coach">👆 ${duo("coach.tourist", lang)} <button type="button" class="linkish" data-act="coach-tourist">${tx("ui.skip", lang)}</button></div>`;
+    return `<div class="coach"><span class="tip-copy">${duo("coach.tourist", lang)}</span><button type="button" class="linkish" data-act="coach-tourist">${tx("ui.skip", lang)}</button></div>`;
   }
   return "";
 }

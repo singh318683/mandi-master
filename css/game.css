@@ -104,7 +104,7 @@ button { touch-action: manipulation; }
   flex: none;
 }
 
-.bunting { display: flex; justify-content: space-between; height: 14px; position: relative; flex: none; }
+.bunting { display: flex; justify-content: space-between; height: 10px; position: relative; flex: none; }
 .bunting::before {
   content: "";
   position: absolute;
@@ -117,7 +117,7 @@ button { touch-action: manipulation; }
   width: 0; height: 0;
   border-left: 7px solid transparent;
   border-right: 7px solid transparent;
-  border-top: 12px solid #ffcc00;
+  border-top: 9px solid #ffcc00;
 }
 
 .hi { display: inline; }
@@ -133,7 +133,7 @@ h2 .hi, .sub .hi, .goal-chip .hi { font-size: 0.78em; font-weight: 700; opacity:
 .pad, .fit { padding: 4px 8px 2px; }
 h2 { font-size: clamp(16px, 3.6dvh, 22px); line-height: 1.05; color: #8a2e0a; }
 .sub { color: var(--muted); font-size: clamp(11px, 2.4dvh, 14px); margin-top: 1px; }
-.fit { display: flex; flex-direction: column; gap: 4px; height: 100%; }
+.fit { display: flex; flex-direction: column; gap: 2px; height: 100%; }
 
 .goal-chip, .event-banner, .tip, .carry, .card, .deal-card, .hint-card, .report, .coach {
   background: var(--paper);
@@ -164,7 +164,7 @@ h2 { font-size: clamp(16px, 3.6dvh, 22px); line-height: 1.05; color: #8a2e0a; }
   background: #3b1f0e;
   color: #ffd54a;
   overflow: hidden;
-  height: 22px;
+  height: 18px;
   flex: none;
 }
 .ticker-track {
@@ -412,8 +412,9 @@ input[type="range"]::-webkit-slider-thumb {
   gap: 2px;
   align-items: stretch;
   padding: 0 8px;
-  flex: 0 0 clamp(78px, 16dvh, 112px);
+  flex: 1 1 auto;
   min-height: 0;
+  max-height: 88px;
 }
 .face { height: 100%; min-height: 0; display: flex; align-items: center; justify-content: center; }
 .face svg { height: 100%; width: 100%; display: block; }
@@ -481,10 +482,10 @@ input[type="range"]::-webkit-slider-thumb {
 }
 @keyframes pulse { 50% { transform: translateX(-50%) scale(1.04); } }
 
-.deal-card, .combo { margin: 0 8px; padding: 4px 8px 6px; flex: none; }
+.deal-card, .combo { margin: 0 8px; padding: 4px 8px 6px; flex: 0 0 auto; }
 .deal-item { font-weight: 800; }
-.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 6px; }
-.pair div { border-radius: 14px; text-align: center; padding: 6px 4px; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 2px; }
+.pair div { border-radius: 12px; text-align: center; padding: 3px 4px 4px; }
 .pair .mine { background: #fff1d6; }
 .pair .theirs { background: #e6f4e0; }
 .pair span { display: block; font-size: 12px; color: var(--muted); font-weight: 700; }
@@ -670,14 +671,18 @@ input[type="range"]::-webkit-slider-thumb {
 
 .coach {
   margin: 0 8px;
-  padding: 4px 8px;
+  padding: 3px 6px;
   border: 2px solid #1f6fd0;
   font-weight: 700;
-  font-size: clamp(11px, 2.3dvh, 13px);
-  line-height: 1.25;
-  flex: none;
+  font-size: 11px;
+  line-height: 1.2;
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
-.coach .linkish { margin-left: 6px; padding: 1px 8px; font-size: 11px; }
+.coach .tip-copy { flex: 1 1 auto; min-width: 0; }
+.coach .linkish { flex: none; margin: 0; padding: 2px 8px; font-size: 11px; }
 #overlay {
   position: absolute;
   inset: 0;
@@ -727,14 +732,15 @@ input[type="range"]::-webkit-slider-thumb {
   flex: 1 1 auto;
   min-height: 0;
   margin: 0;
-  padding: 8px 12px;
+  padding: 4px 10px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: space-evenly;
   text-align: center;
+  overflow: hidden;
 }
-.wiz-ico { font-size: clamp(42px, 10dvh, 72px); line-height: 1; }
+.wiz-ico { font-size: clamp(32px, 8dvh, 64px); line-height: 1; }
 .wiz h3 { font-size: clamp(18px, 4dvh, 26px); }
 .wiz .price-line { font-size: clamp(16px, 3.4dvh, 22px); }
 .wiz .stepper { justify-content: center; }

@@ -216,16 +216,16 @@ export const STR = {
     hi: "मोलभाव आंटी आधे से शुरू करती है और दो ना पर चली जाती है. तारीफ़ करो, फिर नरम भाव बोलो. सैलानी ज़्यादा देता है — लूट से खराब समीक्षा होती है.",
   },
   "coach.praise": {
-    en: "Raised eyebrow: she is testing you. Praise is free and lifts her mood.",
-    hi: "तनी भौंह: वह आज़मा रही है. तारीफ़ मुफ़्त है और मूड उठाती है.",
+    en: "Raised eyebrow. Praise her — it's free.",
+    hi: "भौंह तनी है. तारीफ़ करो, मुफ़्त है.",
   },
   "coach.counter": {
-    en: "Now counter gently, near the going rate. Holding your price is how she walks.",
-    hi: "अब नरम जवाब दो, आज के भाव के पास. अपना भाव पकड़ना ही उसे भगाता है.",
+    en: "Counter gently. A hard price makes her leave.",
+    hi: "नरम भाव बोलो. सख़्त दाम पर वह चली जाएगी.",
   },
   "coach.tourist": {
-    en: "This one doesn't know the mandi. Green is safe. Red can sell and still hurt your name.",
-    hi: "इन्हें मंडी का भाव नहीं पता. हरा सुरक्षित है. लाल बिकेगा भी और नाम बिगाड़ेगा भी.",
+    en: "Green is a fair price. Red becomes a bad review.",
+    hi: "हरा सही भाव है. लाल से खराब समीक्षा.",
   },
   "teaser.title": { en: "Delhi days 1–3 complete", hi: "दिल्ली के दिन 1–3 पूरे" },
   "teaser.body": {
