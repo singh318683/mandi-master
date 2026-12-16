@@ -8,7 +8,7 @@ A mobile-first web prototype of a Delhi mandi: three days of buying stock, prici
 
 Open the site, then:
 
-1. **Morning** — buy tomatoes, onions, and green chillies. Cash and stall space are limited. Fresh goods spoil in one to three days.
+1. **Morning** — buy tomatoes, then onions, then green chillies, one item at a time, and confirm the cart. Cash and stall space are limited. Fresh goods spoil in one to three days.
 2. **Midday** — set asking prices. The mark on each slider is today's going rate.
 3. **Afternoon** — each customer has a mood and a tell. Accept, counter, add a free handful of chillies, or praise the quality. Bargain Aunty opens at half price and walks if you push twice. Tourists overpay, and a rip-off becomes a bad review.
 4. **Evening** — profit, waste, and reputation. One star clears the day. Three stars grow the stall.
