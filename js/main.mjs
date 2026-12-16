@@ -8,6 +8,7 @@ import {
   goMorning,
   haggleAction,
   newGame,
+  setCart,
   nextCustomer,
   openStall,
   quoteCart,
@@ -35,6 +36,7 @@ const ui = {
   scroll: false,
   splashTimer: 0,
   toastTimer: 0,
+  buyStep: 0,
 };
 
 function hydrate(saved) {
@@ -189,7 +191,29 @@ function onAct(act, el) {
     draw();
     return;
   }
+  if (act === "buy-next") {
+    ui.buyStep = Math.min(3, (ui.buyStep || 0) + 1);
+    play("tap");
+    draw();
+    return;
+  }
+  if (act === "buy-back") {
+    ui.buyStep = Math.max(0, (ui.buyStep || 0) - 1);
+    play("tap");
+    draw();
+    return;
+  }
+  if (act === "buy-skip") {
+    const good = ["tomato", "onion", "chilli"][ui.buyStep || 0];
+    if (good) setCart(game, good, 0);
+    ui.buyStep = Math.min(3, (ui.buyStep || 0) + 1);
+    persist();
+    play("tap");
+    draw();
+    return;
+  }
   if (act === "start") {
+    ui.buyStep = 0;
     game.phase = "morning";
     notePhase(before);
     persist();
@@ -198,6 +222,7 @@ function onAct(act, el) {
     return;
   }
   if (act === "again") {
+    ui.buyStep = 0;
     fresh(true);
     game.seenIntro = true;
     game.seenHaggleCoach = true;
@@ -255,6 +280,7 @@ function onAct(act, el) {
     return;
   }
   if (act === "morning") {
+    ui.buyStep = 3;
     goMorning(game);
     notePhase(before);
     persist();
@@ -312,6 +338,7 @@ function onAct(act, el) {
     return;
   }
   if (act === "retry") {
+    ui.buyStep = 0;
     retryDay(game);
     notePhase(before);
     persist();
@@ -320,6 +347,7 @@ function onAct(act, el) {
     return;
   }
   if (act === "advance") {
+    ui.buyStep = 0;
     continueStory(game);
     notePhase(before);
     persist();

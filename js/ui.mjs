@@ -7,7 +7,6 @@ import {
   inr,
   priceBounds,
   quoteCart,
-  spoilsTonight,
   stockTotals,
   tellOf,
   walkWarning,
@@ -119,7 +118,7 @@ function faceSVG(who, tone) {
   const bun = who === "aunty"
     ? `<circle cx="100" cy="46" r="26" fill="${hair}" stroke="#3b1f0e" stroke-width="3"/><circle cx="100" cy="78" r="6" fill="#c62828"/>`
     : `<path d="M48 96 Q48 28 100 28 Q152 28 152 96 L140 88 Q100 46 60 88 Z" fill="#2f6fed" stroke="#3b1f0e" stroke-width="3"/>`;
-  return `<div class="face" aria-hidden="true"><svg viewBox="0 0 200 210">
+  return `<div class="face" aria-hidden="true"><svg viewBox="30 8 140 196">
     ${bun}
     <circle cx="100" cy="120" r="72" fill="${skin}" stroke="#3b1f0e" stroke-width="4"/>
     <g fill="#3b1f0e">
@@ -208,53 +207,71 @@ function titleHTML(game) {
   </section>`;
 }
 
-function morningHTML(game) {
+function morningHTML(game, ui) {
   const lang = game.lang;
   const day = game.dayNumber;
   const def = DAY_DEFS[day];
   const totals = stockTotals(game.stock);
   const quote = quoteCart(game);
-  const carry = GOODS.filter((g) => totals[g] > 0).map((g) => {
-    const lots = game.stock.filter((lot) => lot.good === g);
-    const spoil = lots.filter((lot) => spoilsTonight(lot, day)).reduce((sum, lot) => sum + lot.kg, 0);
-    const bit = `${GOODS_COPY[g].emoji} ${totals[g]}`;
-    return spoil ? `${bit} <span class="spoil">${tx("ui.spoilsTonight", lang)}</span>` : bit;
-  }).join(" · ");
-  const cards = GOODS.map((g) => {
-    const meta = GOODS_COPY[g];
-    const canAdd = quote.room > quote.kg && game.cash >= quote.cost + def.wholesale[g];
-    const owned = totals[g]
-      ? `<div class="owned">${tx("ui.have", lang)}: ${totals[g]} ${unit(lang, "ui.kg")}</div>`
-      : "";
-    const title = lang === "hi" ? meta.hiTitle : meta.enTitle;
-    const titleHi = lang === "both" ? `<span class="hi">${e(meta.hiTitle)}</span>` : "";
-    return `<article class="good card">
-      <div class="good-ico">${meta.emoji}</div>
-      <div>
-        <h3>${e(title)}${titleHi}</h3>
-        <div class="price-line">${inr(def.wholesale[g])}${unit(lang, "ui.perKg")}</div>
-        <div class="tags">${trendTag(day, g, lang)}${shelfTag(def.shelf[g], lang)}</div>
-        ${owned}
-        <div class="stepper">
-          <button type="button" class="qbtn minus" data-act="cart" data-good="${g}" data-delta="-1" ${game.cart[g] ? "" : "disabled"}>−</button>
-          <div class="qty">${game.cart[g]} ${unit(lang, "ui.kg")}</div>
-          <button type="button" class="qbtn plus" data-act="cart" data-good="${g}" data-delta="1" ${canAdd ? "" : "disabled"}>+</button>
-          <button type="button" class="qbtn plus5" data-act="cart" data-good="${g}" data-delta="5" ${canAdd ? "" : "disabled"}>+5</button>
-        </div>
-      </div>
-    </article>`;
-  }).join("");
-  const event = day > 1 ? `<div class="event-banner">${duo(`event.${day}`, lang)}</div>` : "";
+  const step = Math.max(0, Math.min(3, ui.buyStep || 0));
   const news = tr(`news.${day}`, lang);
   const newsText = lang === "hi" ? news.hi : lang === "en" ? news.en : `${news.en}  ·  ${news.hi}`;
-  return `<section class="pad">
-    <h2>${duo("ui.morningTitle", lang)}</h2>
-    <p class="sub">${duo("ui.morningSub", lang)}</p>
+  const event = day > 1 ? `<div class="event-banner">${duo(`event.${day}`, lang)}</div>` : "";
+  const head = `<h2>${duo("ui.morningTitle", lang)}</h2>
     <div class="goal-chip"><span>${duo("ui.goal", lang)}</span><b>${inr(def.goal)}</b></div>
     ${event}
-    <div class="ticker"><div class="ticker-track">${e(newsText)} &nbsp;•&nbsp; ${e(newsText)} &nbsp;•&nbsp;</div></div>
-    ${carry ? `<div class="carry">${tx("ui.carry", lang)}: ${carry}</div>` : ""}
-    ${cards}
+    <div class="ticker"><div class="ticker-track">${e(newsText)} &nbsp;•&nbsp; ${e(newsText)} &nbsp;•&nbsp;</div></div>`;
+
+  if (step >= 3) {
+    const rows = GOODS.map((g) => {
+      const meta = GOODS_COPY[g];
+      const qty = game.cart[g] || 0;
+      const cost = qty * def.wholesale[g];
+      const have = totals[g] ? ` · ${tx("ui.have", lang)} ${totals[g]}` : "";
+      return `<div class="sum-row"><span>${meta.emoji} ${e(lang === "hi" ? meta.hiTitle : meta.enTitle)} × ${qty} ${unit(lang, "ui.kg")}${have}</span><b>${inr(cost)}</b></div>`;
+    }).join("");
+    const cashLeft = game.cash - quote.cost;
+    return `<section class="fit">
+      ${head}
+      <div class="wiz card">
+        <h3>${duo("ui.cartTitle", lang)}</h3>
+        <div style="width:100%">${rows}</div>
+        <div class="wiz-math">
+          <div><span>${tx("ui.cart", lang)}</span><b>${inr(quote.cost)}</b></div>
+          <div><span>${tx("ui.cashLeft", lang)}</span><b>${inr(cashLeft)}</b></div>
+          <div><span>${tx("ui.room", lang)}</span><b>${totals.kg + quote.kg}/${quote.cap} ${unit(lang, "ui.kg")}</b></div>
+        </div>
+      </div>
+    </section>`;
+  }
+
+  const g = GOODS[step];
+  const meta = GOODS_COPY[g];
+  const canAdd = quote.room - quote.kg >= 1 && game.cash >= quote.cost + def.wholesale[g];
+  const title = `<span class="en">${e(meta.enTitle)}</span><span class="hi">${e(meta.hiTitle)}</span>`;
+  const owned = totals[g] ? `<div class="owned">${tx("ui.have", lang)}: ${totals[g]} ${unit(lang, "ui.kg")}</div>` : "";
+  const pile = (game.cart[g] || 0) * def.wholesale[g];
+  return `<section class="fit">
+    ${head}
+    <p class="sub">${step + 1} / 3</p>
+    <article class="wiz card">
+      <div class="wiz-ico">${meta.emoji}</div>
+      <h3>${title}</h3>
+      <div class="price-line">${inr(def.wholesale[g])}${unit(lang, "ui.perKg")}</div>
+      <div class="tags">${trendTag(day, g, lang)}${shelfTag(def.shelf[g], lang)}</div>
+      ${owned}
+      <div class="stepper">
+        <button type="button" class="qbtn minus" data-act="cart" data-good="${g}" data-delta="-1" ${game.cart[g] ? "" : "disabled"}>−</button>
+        <div class="qty">${game.cart[g] || 0} ${unit(lang, "ui.kg")}</div>
+        <button type="button" class="qbtn plus" data-act="cart" data-good="${g}" data-delta="1" ${canAdd ? "" : "disabled"}>+</button>
+        <button type="button" class="qbtn plus5" data-act="cart" data-good="${g}" data-delta="5" ${canAdd ? "" : "disabled"}>+5</button>
+      </div>
+      <div class="wiz-math">
+        <div><span>${tx("ui.thisCost", lang)}</span><b>${inr(pile)}</b></div>
+        <div><span>${tx("ui.cashLeft", lang)}</span><b>${inr(game.cash - quote.cost)}</b></div>
+        <div><span>${tx("ui.room", lang)}</span><b>${totals.kg + quote.kg}/${quote.cap}</b></div>
+      </div>
+    </article>
   </section>`;
 }
 
@@ -284,9 +301,8 @@ function middayHTML(game) {
       <div class="meta">${tx("ui.going", lang)} ${inr(def.fair[g])}${unit(lang, "ui.perKg")}</div>
     </div>`;
   }).join("");
-  return `<section class="pad">
+  return `<section class="fit">
     <h2>${duo("ui.midTitle", lang)}</h2>
-    <p class="sub">${duo("ui.midSub", lang)}</p>
     <p class="sub">${tx("ui.room", lang)} ${totals.kg}/${capacity(game.stallLevel)} ${unit(lang, "ui.kg")}</p>
     <div class="stall-top">
       <div class="awning"></div>
@@ -331,37 +347,39 @@ function afternoonHTML(game, ui) {
   const coach = coachHTML(game, h, lang);
   const you = h.youKey ? speech(h.youKey, lang, h.youVars || {}, "you") : "";
   const them = h.themKey ? speech(h.themKey, lang, h.themVars || {}, "them") : "";
-  return `<section>
+  const lower = ui.counterOpen
+    ? `<div class="sheet-in">${sheetHTML(h, lang)}</div>`
+    : `<div class="combo card">
+        ${walkWarning(h) ? `<div class="walk-flag">⚠️ ${tx("ui.walk", lang)}</div>` : ""}
+        <div class="mood-line">
+          <span>${duo("ui.mood", lang)}</span>
+          <div class="bar" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(h.mood)}" aria-label="${tx("ui.mood", lang)}">
+            <i class="marker" style="left:${h.mood}%"></i>
+          </div>
+          <span class="mood-face">${moodFace(h.mood)}</span>
+        </div>
+        <div class="deal-item">${GOODS_COPY[h.good].emoji} ${e(lang === "hi" ? GOODS_COPY[h.good].hiTitle : GOODS_COPY[h.good].enTitle)} × ${h.qty} ${unit(lang, "ui.kg")} · ${tx("ui.going", lang)} ${inr(h.fair)}</div>
+        <div class="pair">
+          <div class="mine"><span>${tx("ui.yourPrice", lang)}</span><b>${inr(yours)}</b><small>${inr(h.asking)}${unit(lang, "ui.perKg")}</small></div>
+          <div class="theirs"><span>${tx("ui.theirOffer", lang)}</span><b>${theirs}</b>${theirKg}</div>
+        </div>
+      </div>`;
+  return `<section class="fit aft${ui.counterOpen ? " sheet-mode" : ""}">
     ${bunting()}
     <div class="aft-head">
       <div class="who">${duo(nameKey(h), lang)}</div>
       <div class="trait">${duo(traitKey(h), lang)}</div>
-      <div class="progress-pips">${tx("ui.customer", lang)} ${h.index + 1} / ${h.queueLength}</div>
+      <div class="progress-pips">${h.index + 1} / ${h.queueLength}</div>
     </div>
     ${coach}
     ${them}
+    ${you}
     <div class="stage">
       ${faceSVG(h.type === "aunty" ? "aunty" : "tourist", tone)}
       <div class="tell"><span class="emo">${TELL_EMOJI[tone] || "😐"}</span><small>${duo(`tell.${tone}`, lang)}</small></div>
     </div>
-    ${you}
     <div class="goods-strip">${goods}</div>
-    <div class="mood card">
-      ${walkWarning(h) ? `<div class="walk-flag">⚠️ ${tx("ui.walk", lang)}</div>` : ""}
-      <div class="mood-h"><span>${duo("ui.mood", lang)}</span></div>
-      <div class="bar" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(h.mood)}" aria-label="${tx("ui.mood", lang)}">
-        <i class="marker" style="left:${h.mood}%"></i>
-      </div>
-      <div class="mood-face">${moodFace(h.mood)}</div>
-    </div>
-    <div class="deal-card">
-      <div class="deal-item">${tx("ui.item", lang)}: ${GOODS_COPY[h.good].emoji} ${e(lang === "hi" ? GOODS_COPY[h.good].hiTitle : GOODS_COPY[h.good].enTitle)} × ${h.qty} ${unit(lang, "ui.kg")}</div>
-      <div class="pair">
-        <div class="mine"><span>${tx("ui.yourPrice", lang)}</span><b>${inr(yours)}</b><small>${inr(h.asking)}${unit(lang, "ui.perKg")}</small></div>
-        <div class="theirs"><span>${tx("ui.theirOffer", lang)}</span><b>${theirs}</b>${theirKg}</div>
-      </div>
-      <p class="going">${tx("ui.going", lang)} ${inr(h.fair)}${unit(lang, "ui.perKg")}</p>
-    </div>
+    ${lower}
   </section>`;
 }
 
@@ -383,22 +401,7 @@ function eveningHTML(game) {
   const def = DAY_DEFS[game.dayNumber];
   const wasteBits = GOODS.filter((g) => r.waste[g] > 0).map((g) => `${GOODS_COPY[g].emoji} ${r.waste[g]}kg`).join(" ");
   const carryBits = GOODS.filter((g) => r.carried[g] > 0).map((g) => `${GOODS_COPY[g].emoji} ${r.carried[g]}kg`).join(" ");
-  const rushBits = GOODS.filter((g) => r.walk.sold[g] > 0).map((g) => `${GOODS_COPY[g].emoji} ${r.walk.sold[g]}kg`).join(" ");
   const starWidth = (r.stars / 3) * 100;
-  const checks = [
-    ["profit", "ui.checkProfit"],
-    ["crowd", "ui.checkCrowd"],
-    ["waste", "ui.checkWaste"],
-    ["great", "ui.checkGreat"],
-  ].map(([key, label]) => `<li class="${r.checks[key] ? "ok" : "no"}">${r.checks[key] ? "✓" : "○"} ${tx(label, lang)}</li>`).join("");
-  const deals = r.deals.map((d) => {
-    const name = tx(d.type === "aunty" ? "name.aunty" : d.variant === "savvy" ? "name.savvy" : "name.tourist", lang);
-    const good = GOODS_COPY[d.good]?.emoji || "";
-    if (d.missed) return `<li>${good} ${e(name)} — ${tx("ui.missed", lang)}</li>`;
-    if (d.walked) return `<li>${good} ${e(name)} — ${tx("ui.walked", lang)}</li>`;
-    const review = d.badReview ? " · ☆" : d.goodReview ? " · ★" : "";
-    return `<li>${good} ${e(name)} ${d.qty}kg ${inr(d.revenue)}${review}</li>`;
-  }).join("");
   let hintKey = "hint.fail";
   let hintTitle = "hint.failt";
   if (r.pass && game.dayNumber < 3) {
@@ -409,25 +412,20 @@ function eveningHTML(game) {
     hintTitle = "teaser.title";
   }
   const level = r.leveledUp ? `<div class="event-banner">🏪 ${tx("ui.levelUp", lang)} — ${tx("ui.levelUpBody", lang)}</div>` : "";
-  return `<section class="pad">
+  return `<section class="fit">
     <h2>🌙 ${duo("ui.eveningHead", lang, { day: game.dayNumber })}</h2>
     <div class="report">
-      <div class="rowline"><span>${tx("ui.sales", lang)}</span><b class="goodnum">${inr(r.sales)}</b></div>
-      <div class="rowline"><span>${tx("ui.haggles", lang)} ${inr(r.haggleRevenue)} · ${tx("ui.rush", lang)} ${inr(r.walk.revenue)}${rushBits ? ` (${rushBits})` : ""}</span><b></b></div>
-      <div class="rowline"><span>${tx("ui.cogs", lang)}</span><b class="badnum">−${inr(r.cogs)}</b></div>
-      ${r.freebieCost ? `<div class="rowline"><span>${tx("ui.freebieCost", lang)}</span><b class="badnum">−${inr(r.freebieCost)}</b></div>` : ""}
-      <div class="rowline"><span>${tx("ui.waste", lang)} ${wasteBits || tx("ui.none", lang)}</span><b class="${r.waste.cost ? "badnum" : ""}">${r.waste.cost ? "−" + inr(r.waste.cost) : inr(0)}</b></div>
       <div class="rowline profit"><span>${duo("ui.profit", lang)}</span><b>${r.profit >= 0 ? "+" : ""}${inr(r.profit)}</b></div>
       <div class="rowline"><span>${tx("ui.goal", lang)}</span><b>${inr(def.goal)} ${r.pass ? "✓" : ""}</b></div>
       <div class="rowline"><span>${tx("ui.stars", lang)}</span><b><span class="stars" aria-label="${r.stars}">★★★<span class="on" style="width:${starWidth}%">★★★</span></span> ${r.stars}/3</b></div>
-      <ul class="checks">${checks}</ul>
-      <div class="rowline"><span>${tx("ui.rep", lang)}</span><b>⭐ ${r.rep.toFixed(1)}</b></div>
+      <div class="rowline"><span>${tx("ui.sales", lang)}</span><b class="goodnum">${inr(r.sales)}</b></div>
+      <div class="rowline"><span>${tx("ui.cogs", lang)}</span><b class="badnum">−${inr(r.cogs)}</b></div>
+      <div class="rowline"><span>${tx("ui.waste", lang)} ${wasteBits || tx("ui.none", lang)}</span><b class="${r.waste.cost ? "badnum" : ""}">${r.waste.cost ? "−" + inr(r.waste.cost) : inr(0)}</b></div>
       <div class="rowline"><span>${tx("ui.happy", lang)}</span><b>${r.happy}/${r.served}</b></div>
-      <div class="rowline"><span>${tx("ui.reviews", lang)}</span><b>${r.badReviews}</b></div>
+      <div class="rowline"><span>${tx("ui.rep", lang)}</span><b>⭐ ${r.rep.toFixed(1)}</b></div>
       <div class="rowline"><span>${tx("ui.loyal", lang)}</span><b>${r.loyal ? tx("ui.loyalYes", lang) : tx("ui.loyalNone", lang)}</b></div>
       <div class="rowline"><span>${tx("ui.cashNow", lang)}</span><b>${inr(r.cash)}</b></div>
       <div class="rowline"><span>${tx("ui.carried", lang)}</span><b>${carryBits || tx("ui.none", lang)}</b></div>
-      <ul class="deals">${deals}</ul>
     </div>
     ${level}
     <div class="hint-card">
@@ -461,12 +459,19 @@ function dockHTML(game, ui) {
   if (game.phase === "morning") {
     const quote = quoteCart(game);
     const totals = stockTotals(game.stock);
-    return `${toast}
-      <div class="cartline"><span>🧺 ${tx("ui.cart", lang)}: ${quote.kg} ${unit(lang, "ui.kg")} · ${tx("ui.room", lang)} ${totals.kg + quote.kg}/${quote.cap}</span><b>${inr(quote.cost)}</b></div>
-      <div class="dock-row">
-        <button type="button" class="btn green" data-act="buy" ${quote.empty ? "disabled" : ""}>${duo("ui.buy", lang)}</button>
-        <button type="button" class="btn orange" data-act="midday" ${totals.kg + quote.kg === 0 ? "disabled" : ""}>${duo("ui.toStall", lang)}</button>
+    const step = Math.max(0, Math.min(3, ui.buyStep || 0));
+    if (step < 3) {
+      return `${toast}<div class="dock-row">
+        <button type="button" class="btn ghost" data-act="buy-back" ${step === 0 ? "disabled" : ""}>${duo("ui.prevStep", lang)}</button>
+        <button type="button" class="btn orange" data-act="buy-skip">${duo("ui.skipItem", lang)}</button>
+        <button type="button" class="btn green" data-act="buy-next">${duo("ui.nextStep", lang)}</button>
       </div>`;
+    }
+    return `${toast}<div class="dock-row">
+      <button type="button" class="btn ghost" data-act="buy-back">${duo("ui.prevStep", lang)}</button>
+      <button type="button" class="btn green" data-act="buy" ${quote.empty ? "disabled" : ""}>${duo("ui.buy", lang)}</button>
+      <button type="button" class="btn orange" data-act="midday" ${totals.kg + quote.kg === 0 ? "disabled" : ""}>${duo("ui.toStall", lang)}</button>
+    </div>`;
   }
   if (game.phase === "midday") {
     return `${toast}<div class="dock-row">
@@ -493,7 +498,9 @@ function dockHTML(game, ui) {
       return `${toast}<div class="stamp ${kind}">${amt}<b>${tx(title, lang)}</b>${extra}</div>
         <button type="button" class="btn green wide" data-act="next">${duo("ui.next", lang)}</button>`;
     }
-    if (ui.counterOpen) return `${toast}${sheetHTML(h, lang)}`;
+    if (ui.counterOpen) {
+      return `${toast}<button type="button" class="btn ghost wide" data-act="counter-close">${duo("ui.close", lang)}</button>`;
+    }
     const noOffer = h.offerPerKg == null;
     const noChilli = (stockTotals(game.stock).chilli || 0) < 1 || h.freebies >= 1;
     const freeSub = noChilli ? "ui.needChilli" : "ui.freebieSub";
@@ -539,8 +546,7 @@ function sheetHTML(h, lang) {
       <span class="zone ${opt.zone}">${tx(`zone.${opt.zone}`, lang)}</span>
     </button>`;
   }).join("");
-  return `<div class="sheet"><h3>${duo(title, lang)}</h3>${buttons}<p class="sheet-note">${duo(note, lang)}</p>
-    <button type="button" class="btn ghost wide" data-act="counter-close">${duo("ui.close", lang)}</button></div>`;
+  return `<div class="sheet"><h3>${duo(title, lang)}</h3>${buttons}<p class="sheet-note">${duo(note, lang)}</p></div>`;
 }
 
 function hudHTML(game) {
@@ -597,7 +603,7 @@ export function render(els, game, ui) {
   if (showHud) els.hud.innerHTML = hudHTML(game);
   const body = {
     title: titleHTML,
-    morning: morningHTML,
+    morning: (g) => morningHTML(g, ui),
     midday: middayHTML,
     afternoon: (g) => afternoonHTML(g, ui),
     evening: eveningHTML,
