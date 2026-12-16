@@ -767,10 +767,11 @@ input[type="range"]::-webkit-slider-thumb {
 .good { margin-top: 0; }
 
 @media (min-width: 800px) {
-  #shell { align-items: center; background: transparent; }
+  #shell { align-items: center; }
   #app {
     height: min(100dvh, 900px);
     max-height: 100dvh;
     border-radius: 28px;
   }
+  #screen { overflow: auto; }
 }
